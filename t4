@@ -1,0 +1,66 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+df = pd.read_csv("spam.csv", encoding="latin-1")
+
+df = df[['v1', 'v2']]
+df.columns = ['label', 'message']
+
+print("Dataset Loaded Successfully\n")
+print(df.head())
+
+# ham = 0, spam = 1
+df['label'] = df['label'].map({'ham': 0, 'spam': 1
+                              })
+                               
+X = df['message']
+y = df['label']
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42)
+
+vectorizer = TfidfVectorizer(stop_words='english', max_features=3000)
+X_train_vec = vectorizer.fit_transform(X_train)
+X_test_vec = vectorizer.transform(X_test)
+
+model = MultinomialNB()
+model.fit(X_train_vec, y_train)
+
+
+y_pred = model.predict(X_test_vec)
+
+
+accuracy = accuracy_score(y_test, y_pred) * 100
+print("\nMODEL ACCURACY: {:.2f}%".format(accuracy))
+
+
+cm = confusion_matrix(y_test, y_pred)
+
+plt.figure(figsize=(6,4))
+sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
+            xticklabels=["Ham", "Spam"],
+            yticklabels=["Ham", "Spam"])plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.title("Confusion Matrix")
+plt.show()
+
+
+print("\nClassification Report:\n")
+print(classification_report(y_test, y_pred))
+
+
+sample_email = ["Congratulations! You have won a free lottery. Claim now."]
+sample_vec = vectorizer.transform(sample_email)
+prediction = model.predict(sample_vec)
+
+if prediction[0] == 1:
+    print("\nSample Email Prediction: SPAM")
+else:
+    print("\nSample Email Prediction: HAM (Not Spam)")
